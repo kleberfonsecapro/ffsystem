@@ -1,0 +1,10 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "instructions": ["AGENTS.md"],
+  "skills": {
+    "paths": [
+      "skills-main/skills/engineering",
+      "skills-main/skills/productivity"
+    ]
+  }
+}
