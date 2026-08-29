@@ -15,7 +15,7 @@
     <link rel="icon" type="image/png" href="{% static 'icon-192.png' %}">
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
     <link rel="stylesheet" href="{% static 'css/mobile.css' %}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="{% static 'vendor/font-awesome/css/all.min.css' %}">
     <script>
     (function() {
         var saved = localStorage.getItem('sf-theme');
@@ -157,13 +157,10 @@
         });
 
         if ('serviceWorker' in navigator) {
-            var isStandalone = window.matchMedia('(display-mode: standalone)').matches
-                            || window.matchMedia('(display-mode: fullscreen)').matches
-                            || window.navigator.standalone;
-            if (!isStandalone) {
-                navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function() {});
+                navigator.serviceWorker.register('/sw.js', { scope: '/' })
+                    .then(function(reg) { reg.update(); })
+                    .catch(function() {});
             }
-        }
     });
     </script>
 

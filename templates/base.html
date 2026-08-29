@@ -12,7 +12,7 @@
     <link rel="apple-touch-icon" href="{% static 'apple-touch-icon.png' %}">
     <link rel="icon" type="image/png" href="{% static 'icon-192.png' %}">
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <link rel="stylesheet" href="{% static 'vendor/font-awesome/css/all.min.css' %}">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" integrity="sha384-vsrfeLOOY6KuIYKDlmVH5UiBmgIdB1oEf7p01YgWHuqmOHfZr374+odEv96n9tNC" crossorigin="anonymous"></script>
     {% block extra_head %}{% endblock %}
     <script>
@@ -193,12 +193,9 @@
     });
 
     if ('serviceWorker' in navigator) {
-        var isStandalone = window.matchMedia('(display-mode: standalone)').matches
-                        || window.matchMedia('(display-mode: fullscreen)').matches
-                        || window.navigator.standalone;
-        if (!isStandalone) {
-            navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function() {});
-        }
+        navigator.serviceWorker.register('/sw.js', { scope: '/' })
+            .then(function(reg) { reg.update(); })
+            .catch(function() {});
     }
 })();
 </script>

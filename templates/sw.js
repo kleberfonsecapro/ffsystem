@@ -1,4 +1,4 @@
-const CACHE_NAME = "smartfinance-v5";
+const CACHE_NAME = "smartfinance-v6";
 const STATIC_ASSETS = [
   "/static/manifest.json",
   "/static/css/style.css",
@@ -48,10 +48,21 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Static assets — cache-first
+  // Static assets — stale-while-revalidate: serve from cache, refresh in background
   if (isStatic(event.request.url)) {
     event.respondWith(
-      caches.match(event.request).then((cached) => cached || fetch(event.request))
+      caches.match(event.request).then((cached) => {
+        const networkFetch = fetch(event.request)
+          .then((response) => {
+            if (response.ok) {
+              const clone = response.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+            }
+            return response;
+          })
+          .catch(() => cached);
+        return cached || networkFetch;
+      })
     );
     return;
   }
