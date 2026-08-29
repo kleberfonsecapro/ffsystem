@@ -18,7 +18,7 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import path, include
-from django.views.generic import TemplateView
+from django.views.generic import RedirectView, TemplateView
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -28,6 +28,9 @@ urlpatterns = [
     path("shopping/", include("shopping.urls")),
     path("intelligence/", include("intelligence.urls")),
     path("sw.js", TemplateView.as_view(template_name="sw.js", content_type="application/javascript"), name="service-worker"),
+    path("accounts/login/", RedirectView.as_view(url="/users/login/", query_string=True), name="legacy-login"),
+    path("accounts/logout/", RedirectView.as_view(url="/users/logout/", query_string=True), name="legacy-logout"),
+    path("accounts/register/", RedirectView.as_view(url="/users/login/", query_string=True), name="legacy-register"),
 ]
 
 if settings.DEBUG:
