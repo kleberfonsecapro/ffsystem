@@ -5,6 +5,7 @@ __pycache__/
 *.pyo
 .DS_Store
 staticfiles/
+skills-main.zip
 *.egg-info/
 .venv/
 venv/

@@ -10,16 +10,25 @@ def check_groq_rate_limit(user_id, limit=10, window=60, scope="default"):
     False se excedeu o limite de requisições na janela de tempo.
 
     scope: namespace para separar contadores (ex: "chat", "insight")
+
+    Usa cache.incr (atômico) para evitar corridas entre requisições paralelas.
     """
     key = f"groq_rate_limit:{scope}:{user_id}"
-    count = cache.get(key, 0)
 
-    if count >= limit:
+    try:
+        count = cache.incr(key)
+    except ValueError:
+        cache.add(key, 0, window)
+        try:
+            count = cache.incr(key)
+        except ValueError:
+            count = 1
+
+    if count > limit:
         logger.warning(
             "Rate limit excedido [%s] user %s: %d/%d em %ds",
             scope, user_id, count, limit, window,
         )
         return False
 
-    cache.set(key, count + 1, window)
     return True

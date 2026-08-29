@@ -68,6 +68,7 @@
                 <form method="POST" action="{% url 'finance:delete_by_type' %}" class="inline-form" style="width: 100%;">
                     {% csrf_token %}
                     <input type="hidden" name="tipo" value="despesa">
+                    <input type="hidden" name="confirm" value="1">
                     <button type="submit" class="btn-danger-outline" style="width: 100%; justify-content: flex-start; padding: 0.6rem 1rem; border: none; background: none; border-radius: 0; font-size: 0.85rem; color: var(--accent-red);" onclick="return confirm('Excluir TODAS as despesas? Esta ação não pode ser desfeita.')">
                         <i class="fa-solid fa-arrow-trend-down" style="margin-right: 0.5rem;"></i>
                         Excluir todas as despesas
@@ -77,6 +78,7 @@
                 <form method="POST" action="{% url 'finance:delete_by_type' %}" class="inline-form" style="width: 100%;">
                     {% csrf_token %}
                     <input type="hidden" name="tipo" value="receita">
+                    <input type="hidden" name="confirm" value="1">
                     <button type="submit" class="btn-danger-outline" style="width: 100%; justify-content: flex-start; padding: 0.6rem 1rem; border: none; background: none; border-radius: 0; font-size: 0.85rem; color: var(--accent-red);" onclick="return confirm('Excluir TODAS as receitas? Esta ação não pode ser desfeita.')">
                         <i class="fa-solid fa-arrow-trend-up" style="margin-right: 0.5rem;"></i>
                         Excluir todas as receitas

@@ -43,6 +43,18 @@ def format_brazilian_currency(value):
     return formatted.replace(",", "X").replace(".", ",").replace("X", ".")
 
 
+def csv_formula_safe(value):
+    """Neutraliza fórmulas no Excel/LibreOffice quando o CSV é aberto.
+
+    Valores iniciados com = + - @ (ou tab/CR) são prefixados com aspas simples,
+    impedindo CSV formula injection."
+    """
+    value = str(value or "")
+    if value and value[0] in ("=", "+", "-", "@", "\t", "\r"):
+        return "'" + value
+    return value
+
+
 @login_required(login_url="/users/login/")
 def finance_list(request):
     qs_base = Transaction.objects.filter(user=request.user).prefetch_related("documents").order_by("-date", "-created_at")
@@ -160,8 +172,8 @@ def export_csv(request):
 
         writer.writerow([
             tx.date.strftime("%d/%m/%Y"),
-            tx.description,
-            tx.category_display,
+            csv_formula_safe(tx.description),
+            csv_formula_safe(tx.category_display),
             tx.type,
             format_brazilian_currency(tx.amount),
             installment,
@@ -360,6 +372,10 @@ def finance_delete(request, pk):
 @login_required(login_url="/users/login/")
 @require_POST
 def finance_delete_by_type(request):
+    if request.POST.get("confirm") != "1":
+        messages.error(request, "Confirmação obrigatória para exclusão em massa.")
+        return redirect("finance:list")
+
     selected_type = request.POST.get("tipo")
     if selected_type not in ["receita", "despesa"]:
         messages.error(request, "Tipo inválido para exclusão em massa.")

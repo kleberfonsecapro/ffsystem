@@ -78,11 +78,15 @@
 {% endblock %}
 
 {% block extra_scripts %}
+{{ budget_data_json|json_script:"budget-data" }}
+{{ months_json|json_script:"months-data" }}
+{{ month_labels_json|json_script:"month-labels-data" }}
+{{ categories_json|json_script:"categories-data" }}
 <script>
-const BUDGET_DATA = {{ budget_data_json|safe }};
-const MONTH_KEYS = {{ months_json|safe }};
-const MONTH_LABELS = {{ month_labels_json|safe }};
-const CATEGORIES = {{ categories_json|safe }};
+const BUDGET_DATA = JSON.parse(document.getElementById('budget-data').textContent);
+const MONTH_KEYS = JSON.parse(document.getElementById('months-data').textContent);
+const MONTH_LABELS = JSON.parse(document.getElementById('month-labels-data').textContent);
+const CATEGORIES = JSON.parse(document.getElementById('categories-data').textContent);
 
 const MONTHS = MONTH_LABELS;
 const CATEGORIES_MAP = CATEGORIES.map(function(c) { return { id: c, name: c, type: 'expense' }; });
@@ -255,11 +259,23 @@ function renderHeatmapTable(data) {
     var head = document.getElementById('heatmap-head');
     var body = document.getElementById('heatmap-body');
 
-    head.innerHTML = '<th class="analysis-th-label">Categoria</th>';
+    head.replaceChildren();
+    var categoryTh = document.createElement('th');
+    categoryTh.className = 'analysis-th-label';
+    categoryTh.textContent = 'Categoria';
+    head.appendChild(categoryTh);
+
     selectedMonths.forEach(function(m) {
-        head.innerHTML += '<th class="analysis-th-value">' + m + '</th>';
+        var th = document.createElement('th');
+        th.className = 'analysis-th-value';
+        th.textContent = m;
+        head.appendChild(th);
     });
-    head.innerHTML += '<th class="analysis-th-value analysis-th-avg">Média</th>';
+
+    var avgTh = document.createElement('th');
+    avgTh.className = 'analysis-th-value analysis-th-avg';
+    avgTh.textContent = 'Média';
+    head.appendChild(avgTh);
 
     var expenseCats = {};
     data.filter(function(d) { return d.type === 'expense'; }).forEach(function(d) {
@@ -268,11 +284,14 @@ function renderHeatmapTable(data) {
     });
 
     var catNames = Object.keys(expenseCats).sort();
-    body.innerHTML = '';
+    body.replaceChildren();
 
     catNames.forEach(function(cat) {
         var tr = document.createElement('tr');
-        var html = '<td class="analysis-cell-label">' + cat + '</td>';
+        var labelTd = document.createElement('td');
+        labelTd.className = 'analysis-cell-label';
+        labelTd.textContent = cat;
+        tr.appendChild(labelTd);
 
         var values = [];
         selectedMonths.forEach(function(m) {
@@ -285,13 +304,17 @@ function renderHeatmapTable(data) {
         values.forEach(function(val, idx) {
             sum += val;
             var isHigh = val === maxVal && val > 0 && selectedMonths.length > 1;
-            html += '<td class="analysis-cell-value' + (isHigh ? ' cell-peak' : '') + '">'
-                + (val > 0 ? formatBRL(val) : '-') + '</td>';
+            var td = document.createElement('td');
+            td.className = 'analysis-cell-value' + (isHigh ? ' cell-peak' : '');
+            td.textContent = val > 0 ? formatBRL(val) : '-';
+            tr.appendChild(td);
         });
 
         var avg = sum / selectedMonths.length;
-        html += '<td class="analysis-cell-value analysis-cell-avg">' + formatBRL(avg) + '</td>';
-        tr.innerHTML = html;
+        var avgTd = document.createElement('td');
+        avgTd.className = 'analysis-cell-value analysis-cell-avg';
+        avgTd.textContent = formatBRL(avg);
+        tr.appendChild(avgTd);
         body.appendChild(tr);
     });
 }

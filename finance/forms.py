@@ -120,4 +120,20 @@ class TransactionDocumentForm(forms.ModelForm):
             raise forms.ValidationError("Formato não suportado. Use PDF, JPEG ou PNG.")
         if f.size > self.MAX_SIZE:
             raise forms.ValidationError("O arquivo deve ter no máximo 10 MB.")
+
+        head = f.read(16)
+        f.seek(0)
+
+        magic_mismatch = {
+            ".pdf": not head.startswith(b"%PDF"),
+            ".jpg": not head.startswith(b"\xff\xd8\xff"),
+            ".jpeg": not head.startswith(b"\xff\xd8\xff"),
+            ".png": not head.startswith(b"\x89PNG\r\n\x1a\n"),
+        }[ext]
+        if magic_mismatch:
+            raise forms.ValidationError(
+                "O conteúdo do arquivo não corresponde à extensão informada. "
+                "Envie um arquivo realmente em formato PDF, JPEG ou PNG."
+            )
+
         return f

@@ -57,16 +57,23 @@
     </div>
 </div>
 
+{{ chart_labels|json_script:"chart-labels" }}
+{{ chart_income|json_script:"chart-income" }}
+{{ chart_expense|json_script:"chart-expense" }}
 <script>
+    const chartLabels = JSON.parse(document.getElementById('chart-labels').textContent);
+    const chartIncome = JSON.parse(document.getElementById('chart-income').textContent);
+    const chartExpense = JSON.parse(document.getElementById('chart-expense').textContent);
+
     const ctxFlow = document.getElementById('cashflowChart').getContext('2d');
     new Chart(ctxFlow, {
         type: 'line',
         data: {
-            labels: {{ chart_labels|safe }},
+            labels: chartLabels,
             datasets: [
                 {
                     label: 'Receitas',
-                    data: {{ chart_income|safe }},
+                    data: chartIncome,
                     borderColor: '#10b981',
                     backgroundColor: 'rgba(16, 185, 129, 0.1)',
                     tension: 0.4,
@@ -74,7 +81,7 @@
                 },
                 {
                     label: 'Despesas',
-                    data: {{ chart_expense|safe }},
+                    data: chartExpense,
                     borderColor: '#ef4444',
                     backgroundColor: 'rgba(239, 68, 68, 0.1)',
                     tension: 0.4,
