@@ -58,6 +58,7 @@
             <input type="text" inputmode="decimal" name="price"
                    value="{{ item.price|default_if_none:'' }}" placeholder="0,00"
                    data-price-input data-saved="{{ item.price|default_if_none:'' }}">
+            <button type="button" class="m-shop-price-ok" data-act="save-price" aria-label="Validar valor">OK</button>
         </div>
 
         <form method="POST" action="{% url 'shopping:delete_item' item.pk %}"
@@ -96,7 +97,7 @@
           onsubmit="return confirm('Concluir a compra e lançar o total como despesa?')">
         {% csrf_token %}
         <button type="submit" class="m-submit">
-            <i class="fa-solid fa-flag-checkered"></i> Concluir compra ({{ shopping.total|brl }})
+            <i class="fa-solid fa-flag-checkered"></i> Concluir compra (<span data-total-label>{{ shopping.total|brl }}</span>)
         </button>
     </form>
 </div>
@@ -129,7 +130,11 @@
     }
 
     function refresh(data) {
-        if (typeof data.total !== 'undefined') totalEl.textContent = fmt(data.total);
+        if (typeof data.total !== 'undefined') {
+            totalEl.textContent = fmt(data.total);
+            var conclude = document.querySelector('[data-total-label]');
+            if (conclude) conclude.textContent = fmt(data.total);
+        }
         var it = data.item;
         if (!it) return;
         var box = document.querySelector('.m-shop-item[data-item-pk="' + it.pk + '"]');
@@ -164,8 +169,19 @@
         }
         var inc = box.querySelector('[data-act="inc"]');
         var dec = box.querySelector('[data-act="dec"]');
+        var ok = box.querySelector('[data-act="save-price"]');
         if (inc) inc.addEventListener('click', clickHandler('increase'));
         if (dec) dec.addEventListener('click', clickHandler('decrease'));
+        if (ok) {
+            ok.addEventListener('click', function(e) {
+                e.preventDefault();
+                var n = num(input.value);
+                if (n === null) return;
+                post(base + 'set-price/', { price: String(n).replace('.', ',') })
+                    .then(refresh)
+                    .catch(function(err) { alert(err.message); });
+            });
+        }
         if (input) {
             input.addEventListener('change', function() {
                 var n = num(input.value);

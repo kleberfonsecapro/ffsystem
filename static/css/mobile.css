@@ -861,6 +861,20 @@ body.m-drawer-open {
 
 .m-shop-price input:focus { outline: none; }
 
+.m-shop-price-ok {
+    border: none;
+    background: var(--accent-blue);
+    color: #fff;
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 0.32rem 0.55rem;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.m-shop-price-ok:active { opacity: 0.8; }
+
 .m-shop-price-check {
     width: 42px;
     height: 42px;
