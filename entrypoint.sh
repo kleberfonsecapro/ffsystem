@@ -24,6 +24,7 @@ is_weak_password() {
 }
 
 python manage.py migrate --noinput
+python manage.py collectstatic --noinput
 python manage.py createcachetable --database default cache_table_groq 2>/dev/null || true
 
 if [ -n "$DJANGO_SUPERUSER_USERNAME" ] && [ -n "$DJANGO_SUPERUSER_PASSWORD" ]; then
