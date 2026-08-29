@@ -1,0 +1,198 @@
+{% extends 'mobile/base_mobile.html' %}
+{% load finance_extras %}
+
+{% block title %}{{ shopping.name }} - SmartFinance{% endblock %}
+
+{% block content %}
+<div class="m-shopping-detail-head">
+    <a class="m-icon-btn" href="{% url 'shopping:list' %}" aria-label="Voltar para listas">
+        <i class="fa-solid fa-arrow-left"></i>
+    </a>
+    <div class="m-shopping-detail-title">
+        <h1>{{ shopping.name }}</h1>
+        <span class="m-shopping-badge {% if shopping.status == 'concluida' %}m-shopping-badge-done{% endif %}">
+            {% if shopping.status == 'concluida' %}concluída{% else %}em andamento{% endif %}
+        </span>
+    </div>
+</div>
+
+<div class="m-balance-card m-shopping-total-card">
+    <div class="m-balance-label">Total até agora</div>
+    <div class="m-balance-value m-amount-expense" id="m-shopping-total">{{ shopping.total|brl }}</div>
+    {% if shopping.status == 'em_andamento' %}
+    <div class="m-balance-period">{{ shopping.priced_count }} de {{ shopping.items.count }} item{{ shopping.items.count|pluralize }} com preço</div>
+    {% else %}
+    <div class="m-balance-period">Concluída em {{ shopping.concluded_at|date:"d/m/Y \à\s H:i" }}</div>
+    {% endif %}
+</div>
+
+{% if shopping.status == 'em_andamento' %}
+<form method="POST" action="{% url 'shopping:add_item' %}" class="m-form m-shopping-add">
+    {% csrf_token %}
+    <input type="hidden" name="shopping_list_id" value="{{ shopping.pk }}">
+    <div class="m-inline-row">
+        <input type="text" name="name" maxlength="255" placeholder="Adicionar item..." required autocomplete="off">
+        <button type="submit" class="m-icon-btn m-fab-small" aria-label="Adicionar item">
+            <i class="fa-solid fa-plus"></i>
+        </button>
+    </div>
+</form>
+{% endif %}
+
+<hr class="m-divider">
+
+{% for item in items %}
+<div class="m-shop-item {% if item.priced %}m-shop-item-priced{% endif %}" data-item-pk="{{ item.pk }}">
+    <div class="m-shop-item-name">{{ item.name }}</div>
+
+    {% if shopping.status == 'em_andamento' %}
+    <div class="m-shop-item-row">
+        <div class="m-shop-qty">
+            <button type="button" class="m-shop-qty-btn" data-act="dec" aria-label="Diminuir quantidade">−</button>
+            <span class="m-shop-qty-value" data-qty>×{{ item.quantity }}</span>
+            <button type="button" class="m-shop-qty-btn" data-act="inc" aria-label="Aumentar quantidade">+</button>
+        </div>
+
+        <div class="m-shop-price">
+            <span class="m-shop-price-symbol">R$</span>
+            <input type="text" inputmode="decimal" name="price"
+                   value="{{ item.price|default_if_none:'' }}" placeholder="0,00"
+                   data-price-input data-saved="{{ item.price|default_if_none:'' }}">
+            <button type="button" class="m-shop-price-ok" data-act="save-price" aria-label="Validar valor">OK</button>
+        </div>
+
+        <form method="POST" action="{% url 'shopping:delete_item' item.pk %}"
+              onsubmit="return confirm('Remover este item da lista?')">
+            {% csrf_token %}
+            <button type="submit" class="m-icon-btn m-delete-ghost" aria-label="Remover item">
+                <i class="fa-solid fa-trash-can"></i>
+            </button>
+        </form>
+    </div>
+
+    {% else %}
+    <div class="m-shop-item-row">
+        {% if item.quantity > 1 %}<span class="m-shop-qty-static">×{{ item.quantity }}</span>{% endif %}
+        <span class="m-shop-item-price">{{ item.price|brl }}</span>
+        {% if item.quantity > 1 %}
+        <span class="m-shop-item-subtotal">{{ item.subtotal|brl }}</span>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% empty %}
+<div class="m-empty">
+    {% if shopping.status == 'em_andamento' %}
+    A lista está vazia. Adicione os itens que você precisa comprar.
+    {% else %}
+    Esta lista não tinha itens.
+    {% endif %}
+</div>
+{% endfor %}
+
+{% if shopping.status == 'em_andamento' %}
+<hr class="m-divider">
+<div class="m-shopping-final">
+    <form method="POST" action="{% url 'shopping:conclude' shopping.pk %}"
+          onsubmit="return confirm('Concluir a compra e lançar o total como despesa?')">
+        {% csrf_token %}
+        <button type="submit" class="m-submit">
+            <i class="fa-solid fa-flag-checkered"></i> Concluir compra (<span data-total-label>{{ shopping.total|brl }}</span>)
+        </button>
+    </form>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{% if shopping.status == 'em_andamento' %}
+<script>
+(function() {
+    var totalEl = document.getElementById('m-shopping-total');
+    if (!totalEl) return;
+    var csrftoken = '{{ csrf_token }}';
+
+    function fmt(n) { return 'R$ ' + Number(n).toFixed(2).replace('.', ','); }
+    function normalize(v) { return String(v || '').replace(/^R\$\s*/i, '').trim().replace(',', '.'); }
+    function num(v) { var n = parseFloat(normalize(v)); return isNaN(n) ? null : n; }
+
+    function post(url, body) {
+        return fetch(url, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'X-CSRFToken': csrftoken },
+            body: new URLSearchParams(body)
+        }).then(function(r) {
+            return r.json().then(function(j) {
+                if (!r.ok) throw new Error(j.error || 'Erro inesperado.');
+                return j;
+            });
+        });
+    }
+
+    function refresh(data) {
+        if (typeof data.total !== 'undefined') {
+            totalEl.textContent = fmt(data.total);
+            var conclude = document.querySelector('[data-total-label]');
+            if (conclude) conclude.textContent = fmt(data.total);
+        }
+        var it = data.item;
+        if (!it) return;
+        var box = document.querySelector('.m-shop-item[data-item-pk="' + it.pk + '"]');
+        if (!box) return;
+        var qtyEl = box.querySelector('[data-qty]');
+        if (qtyEl) qtyEl.textContent = '×' + it.quantity;
+        var input = box.querySelector('[data-price-input]');
+        if (input) {
+            input.value = it.price !== null ? String(it.price).replace('.', ',') : '';
+            input.setAttribute('data-saved', it.price !== null ? String(it.price) : '');
+        }
+    }
+
+    document.querySelectorAll('.m-shop-item[data-item-pk]').forEach(function(box) {
+        var input = box.querySelector('[data-price-input]');
+        var base = '/shopping/item/' + box.getAttribute('data-item-pk') + '/';
+
+        function qtyBody() {
+            // se o preço foi digitado mas ainda não salvo, envia junto para não perder a referência
+            var n = num(input ? input.value : '');
+            var saved = num(input ? input.getAttribute('data-saved') : '');
+            return n !== null && saved !== n ? { price: String(n).replace('.', ',') } : {};
+        }
+
+        function clickHandler(action) {
+            return function(e) {
+                e.preventDefault();
+                post(base + action + '/', qtyBody())
+                    .then(refresh)
+                    .catch(function(err) { alert(err.message); });
+            };
+        }
+        var inc = box.querySelector('[data-act="inc"]');
+        var dec = box.querySelector('[data-act="dec"]');
+        var ok = box.querySelector('[data-act="save-price"]');
+        if (inc) inc.addEventListener('click', clickHandler('increase'));
+        if (dec) dec.addEventListener('click', clickHandler('decrease'));
+        if (ok) {
+            ok.addEventListener('click', function(e) {
+                e.preventDefault();
+                var n = num(input.value);
+                if (n === null) return;
+                post(base + 'set-price/', { price: String(n).replace('.', ',') })
+                    .then(refresh)
+                    .catch(function(err) { alert(err.message); });
+            });
+        }
+        if (input) {
+            input.addEventListener('change', function() {
+                var n = num(input.value);
+                if (n === null) return;
+                post(base + 'set-price/', { price: String(n).replace('.', ',') })
+                    .then(refresh)
+                    .catch(function(err) { alert(err.message); });
+            });
+        }
+    });
+})();
+</script>
+{% endif %}
+{% endblock %}
