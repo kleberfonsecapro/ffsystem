@@ -20,26 +20,58 @@
 <body class="m-body">
 
     <header class="m-appbar">
-        <div class="m-brand"><i class="fa-solid fa-chart-pie"></i> SmartFinance</div>
-        <button type="button" class="m-icon-btn" id="m-more-btn" aria-label="Mais opções">
-            <i class="fa-solid fa-ellipsis-vertical"></i>
-        </button>
+        <div class="m-appbar-left">
+            <button type="button" class="m-icon-btn" id="m-menu-btn" aria-label="Abrir menu">
+                <i class="fa-solid fa-bars"></i>
+            </button>
+            <div class="m-brand"><i class="fa-solid fa-chart-pie"></i> SmartFinance</div>
+        </div>
     </header>
 
-    <div class="m-more-menu" id="m-more-menu" hidden>
-        <a class="m-menu-item" href="{{ request.path }}?view=desktop">
-            <i class="fa-solid fa-desktop"></i> Versão desktop
-        </a>
-        <button type="button" class="m-menu-item" id="m-pwa-install" hidden>
-            <i class="fa-solid fa-download"></i> Instalar app
-        </button>
-        <form method="POST" action="{% url 'users:logout' %}">
-            {% csrf_token %}
-            <button type="submit" class="m-menu-item m-menu-danger">
-                <i class="fa-solid fa-right-from-bracket"></i> Sair
+    <div class="m-drawer-scrim" id="m-drawer-scrim" hidden></div>
+    <aside class="m-drawer" id="m-drawer" hidden>
+        <div class="m-drawer-brand"><i class="fa-solid fa-chart-pie"></i> SmartFinance</div>
+        <nav class="m-drawer-nav">
+            <a class="m-menu-item {% if request.resolver_match.app_name == 'dashboard' and request.resolver_match.url_name == 'home' %}active{% endif %}"
+               href="{% url 'dashboard:home' %}">
+                <i class="fa-solid fa-house"></i> Início
+            </a>
+            <a class="m-menu-item {% if request.resolver_match.app_name == 'finance' and request.resolver_match.url_name == 'list' %}active{% endif %}"
+               href="{% url 'finance:list' %}">
+                <i class="fa-solid fa-receipt"></i> Extrato
+            </a>
+            <a class="m-menu-item {% if request.resolver_match.app_name == 'finance' and request.resolver_match.url_name == 'add' or request.resolver_match.url_name == 'edit' %}active{% endif %}"
+               href="{% url 'finance:add' %}">
+                <i class="fa-solid fa-plus"></i> Lançar
+            </a>
+            <a class="m-menu-item {% if request.resolver_match.app_name == 'shopping' %}active{% endif %}"
+               href="{% url 'shopping:list' %}">
+                <i class="fa-solid fa-cart-shopping"></i> Lista de Compras
+            </a>
+        </nav>
+        <div class="m-drawer-footer">
+            <div class="theme-toggle" style="margin: 0.5rem 0.5rem 0.75rem;" role="group" aria-label="Seletor de tema">
+                <button type="button" data-theme-btn="light" class="theme-toggle-btn">
+                    <i class="fa-solid fa-sun"></i> Claro
+                </button>
+                <button type="button" data-theme-btn="dark" class="theme-toggle-btn">
+                    <i class="fa-solid fa-moon"></i> Escuro
+                </button>
+            </div>
+            <a class="m-menu-item" href="{% if request.resolver_match.app_name == 'shopping' %}{% url 'dashboard:home' %}?view=desktop{% else %}{{ request.path }}?view=desktop{% endif %}">
+                <i class="fa-solid fa-desktop"></i> Versão desktop
+            </a>
+            <button type="button" class="m-menu-item" id="m-pwa-install" hidden>
+                <i class="fa-solid fa-download"></i> Instalar app
             </button>
-        </form>
-    </div>
+            <form method="POST" action="{% url 'users:logout' %}">
+                {% csrf_token %}
+                <button type="submit" class="m-menu-item m-menu-danger">
+                    <i class="fa-solid fa-right-from-bracket"></i> Sair
+                </button>
+            </form>
+        </div>
+    </aside>
 
     {% if messages %}
     <div class="m-messages">
@@ -70,17 +102,16 @@
 
     <script>
     document.addEventListener('DOMContentLoaded', function() {
-        var moreBtn = document.getElementById('m-more-btn');
-        var moreMenu = document.getElementById('m-more-menu');
-        if (moreBtn && moreMenu) {
-            moreBtn.addEventListener('click', function(e) {
-                e.stopPropagation();
-                moreMenu.hidden = !moreMenu.hidden;
-            });
-            document.addEventListener('click', function(e) {
-                if (!moreMenu.hidden && !moreMenu.contains(e.target)) {
-                    moreMenu.hidden = true;
-                }
+        var menuBtn = document.getElementById('m-menu-btn');
+        var drawer = document.getElementById('m-drawer');
+        var scrim = document.getElementById('m-drawer-scrim');
+        if (menuBtn && drawer && scrim) {
+            function openDrawer() { drawer.hidden = false; scrim.hidden = false; document.body.classList.add('m-drawer-open'); }
+            function closeDrawer() { drawer.hidden = true; scrim.hidden = true; document.body.classList.remove('m-drawer-open'); }
+            menuBtn.addEventListener('click', openDrawer);
+            scrim.addEventListener('click', closeDrawer);
+            document.addEventListener('keydown', function(e) {
+                if (e.key === 'Escape') closeDrawer();
             });
         }
 
@@ -126,6 +157,8 @@
         }
     });
     </script>
+
+    
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>

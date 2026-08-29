@@ -1,0 +1,72 @@
+{% extends 'mobile/base_mobile.html' %}
+{% load finance_extras %}
+
+{% block title %}Lista de Compras - SmartFinance{% endblock %}
+
+{% block content %}
+<div class="m-form-head">
+    <h1><i class="fa-solid fa-cart-shopping"></i> Lista de Compras</h1>
+</div>
+
+{% if error %}
+<div class="m-form-errors"><div>{{ error }}</div></div>
+{% endif %}
+
+<form method="POST" action="{% url 'shopping:create' %}" class="m-form m-shopping-new">
+    {% csrf_token %}
+    <div class="m-form-field">
+        <label for="name">Nova lista</label>
+        <div class="m-inline-row">
+            <input type="text" id="name" name="name" maxlength="200" placeholder="Ex: Mercado do mês" required>
+            <button type="submit" class="m-icon-btn m-fab-small" aria-label="Criar lista">
+                <i class="fa-solid fa-plus"></i>
+            </button>
+        </div>
+    </div>
+</form>
+
+{% if active_lists %}
+<div class="m-section-title">Em andamento</div>
+{% for l in active_lists %}
+<a class="m-shopping-card" href="{% url 'shopping:detail' l.pk %}">
+    <div class="m-shopping-card-body">
+        <div class="m-shopping-card-name"><i class="fa-solid fa-cart-shopping"></i> {{ l.name }}</div>
+        <div class="m-shopping-card-meta">
+            {{ l.items.count }} item{{ l.items.count|pluralize }}
+            &middot; <span class="m-shopping-badge">comprando</span>
+        </div>
+    </div>
+    <div class="m-shopping-card-cta"><i class="fa-solid fa-chevron-right"></i></div>
+</a>
+{% endfor %}
+{% endif %}
+
+{% if done_lists %}
+<div class="m-section-title">Concluídas</div>
+{% for l in done_lists %}
+<div class="m-shopping-card m-shopping-card-done">
+    <div class="m-shopping-card-body">
+        <div class="m-shopping-card-name">{{ l.name }}</div>
+        <div class="m-shopping-card-meta">
+            {{ l.items.count }} item{{ l.items.count|pluralize }}
+            &middot; {{ l.concluded_at|date:"d/m/Y" }}
+            &middot; <strong class="m-shopping-done-total">{{ l.total|brl }}</strong>
+        </div>
+    </div>
+    <form method="POST" action="{% url 'shopping:delete' l.pk %}"
+          onsubmit="return confirm('Excluir a lista concluída?')">
+        {% csrf_token %}
+        <button type="submit" class="m-icon-btn m-delete-ghost" aria-label="Excluir lista">
+            <i class="fa-solid fa-trash-can"></i>
+        </button>
+    </form>
+</div>
+{% endfor %}
+{% endif %}
+
+{% if not active_lists and not done_lists %}
+<div class="m-empty">
+    Nenhuma lista ainda.<br>Crie uma lista com os itens que você precisa comprar.
+</div>
+{% endif %}
+{% endblock %}

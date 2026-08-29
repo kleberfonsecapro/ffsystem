@@ -1,0 +1,132 @@
+{% extends 'mobile/base_mobile.html' %}
+{% load finance_extras %}
+
+{% block title %}{{ shopping.name }} - SmartFinance{% endblock %}
+
+{% block content %}
+<div class="m-shopping-detail-head">
+    <a class="m-icon-btn" href="{% url 'shopping:list' %}" aria-label="Voltar para listas">
+        <i class="fa-solid fa-arrow-left"></i>
+    </a>
+    <div class="m-shopping-detail-title">
+        <h1>{{ shopping.name }}</h1>
+        <span class="m-shopping-badge {% if shopping.status == 'concluida' %}m-shopping-badge-done{% endif %}">
+            {% if shopping.status == 'concluida' %}concluída{% else %}em andamento{% endif %}
+        </span>
+    </div>
+</div>
+
+<div class="m-balance-card m-shopping-total-card">
+    <div class="m-balance-label">Total até agora</div>
+    <div class="m-balance-value m-amount-expense" id="m-shopping-total">{{ shopping.total|brl }}</div>
+    {% if shopping.status == 'em_andamento' %}
+    <div class="m-balance-period">{{ shopping.priced_count }} de {{ shopping.items.count }} item{{ shopping.items.count|pluralize }} com preço</div>
+    {% else %}
+    <div class="m-balance-period">Concluída em {{ shopping.concluded_at|date:"d/m/Y \à\s H:i" }}</div>
+    {% endif %}
+</div>
+
+{% if shopping.status == 'em_andamento' %}
+<form method="POST" action="{% url 'shopping:add_item' %}" class="m-form m-shopping-add">
+    {% csrf_token %}
+    <input type="hidden" name="shopping_list_id" value="{{ shopping.pk }}">
+    <div class="m-inline-row">
+        <input type="text" name="name" maxlength="255" placeholder="Adicionar item..." required autocomplete="off">
+        <button type="submit" class="m-icon-btn m-fab-small" aria-label="Adicionar item">
+            <i class="fa-solid fa-plus"></i>
+        </button>
+    </div>
+</form>
+{% endif %}
+
+<hr class="m-divider">
+
+{% for item in items %}
+<div class="m-shop-item {% if item.priced %}m-shop-item-priced{% endif %}">
+    <div class="m-shop-item-name">{{ item.name }}</div>
+
+    {% if shopping.status == 'em_andamento' %}
+    <div class="m-shop-item-row">
+        {% if item.priced %}
+        <div class="m-shop-qty">
+            <form method="POST" action="{% url 'shopping:decrease' item.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="m-shop-qty-btn" aria-label="Diminuir quantidade">−</button>
+            </form>
+            <span class="m-shop-qty-value" data-qty="{{ item.quantity }}">×{{ item.quantity }}</span>
+            <form method="POST" action="{% url 'shopping:increase' item.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="m-shop-qty-btn" aria-label="Aumentar quantidade">+</button>
+            </form>
+        </div>
+        {% endif %}
+
+        <form method="POST" action="{% url 'shopping:set_price' item.pk %}" class="m-shop-price-form" data-auto-submit>
+            {% csrf_token %}
+            <div class="m-shop-price">
+                <span class="m-shop-price-symbol">R$</span>
+                <input type="number" inputmode="decimal" step="0.01" min="0" name="price"
+                       value="{{ item.price|default_if_none:'' }}" placeholder="0,00">
+            </div>
+            <button type="submit" class="m-shop-price-check" aria-label="Registrar preço">
+                <i class="fa-solid fa-check"></i>
+            </button>
+        </form>
+
+        <form method="POST" action="{% url 'shopping:delete_item' item.pk %}"
+              onsubmit="return confirm('Remover este item da lista?')">
+            {% csrf_token %}
+            <button type="submit" class="m-icon-btn m-delete-ghost" aria-label="Remover item">
+                <i class="fa-solid fa-trash-can"></i>
+            </button>
+        </form>
+    </div>
+
+    {% else %}
+    <div class="m-shop-item-row">
+        {% if item.quantity > 1 %}<span class="m-shop-qty-static">×{{ item.quantity }}</span>{% endif %}
+        <span class="m-shop-item-price">{{ item.price|brl }}</span>
+        {% if item.quantity > 1 %}
+        <span class="m-shop-item-subtotal">{{ item.subtotal|brl }}</span>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% empty %}
+<div class="m-empty">
+    {% if shopping.status == 'em_andamento' %}
+    A lista está vazia. Adicione os itens que você precisa comprar.
+    {% else %}
+    Esta lista não tinha itens.
+    {% endif %}
+</div>
+{% endfor %}
+
+{% if shopping.status == 'em_andamento' %}
+<hr class="m-divider">
+<div class="m-shopping-final">
+    <form method="POST" action="{% url 'shopping:conclude' shopping.pk %}"
+          onsubmit="return confirm('Concluir a compra e lançar o total como despesa?')">
+        {% csrf_token %}
+        <button type="submit" class="m-submit">
+            <i class="fa-solid fa-flag-checkered"></i> Concluir compra ({{ shopping.total|brl }})
+        </button>
+    </form>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{% if shopping.status == 'em_andamento' %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var forms = document.querySelectorAll('form[data-auto-submit]');
+    forms.forEach(function(form) {
+        var input = form.querySelector('input[name="price"]');
+        if (!input) return;
+        input.addEventListener('change', function() { form.submit(); });
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

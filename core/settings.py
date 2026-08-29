@@ -33,6 +33,7 @@ INSTALLED_APPS = [
     "dashboard",
     "intelligence",
     "finance",
+    "shopping",
     "users",
 ]
 

@@ -25,6 +25,7 @@ urlpatterns = [
     path("", include("dashboard.urls")),
     path("users/", include("users.urls")),
     path("finance/", include("finance.urls")),
+    path("shopping/", include("shopping.urls")),
     path("intelligence/", include("intelligence.urls")),
     path("sw.js", TemplateView.as_view(template_name="sw.js", content_type="application/javascript"), name="service-worker"),
 ]

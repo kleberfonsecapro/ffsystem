@@ -1319,3 +1319,39 @@ urlpatterns = [...] + static(settings.MEDIA_URL, document_root=settings.MEDIA_RO
 - Tab bar fixa inferior: Início, FAB "+" (Lançar), Extrato
 - Alvos de toque ≥ 46px; formulário com tipo segmentado (Receita/Despesa)
 - Extrato com navegação de mês e chips de filtro preservando filtros ativos
+
+### 46. Lista de Compras (mobile)
+
+**Data:** Agosto 2026
+
+**Descrição:** Módulo mobile onde o usuário monta a lista do que precisa comprar **sem valores**. Na hora da compra, vai digitando o preço de cada item no caixa e o **total é somado ao vivo**; o item pode ser acrescentado em mais unidades (ex.: 2 pacotes de arroz a R$ 15 cada). Ao concluir, o total vira uma **despesa no extrato**. Acesso pelo novo **menu hambúrguer (☰)** no topo da página mobile.
+
+**Novo app `shopping`:**
+
+| Arquivo | Descrição |
+|---|---|
+| `shopping/models.py` | `ShoppingList` (status em andamento/concluída, `total` calculado) e `ShoppingItem` (nome, `quantity` default 1, `price` só na compra) |
+| `shopping/views.py` | CRUD de listas/itens, ajuste de preço e quantidade, conclusão que lança despesa |
+| `shopping/urls.py` | Rotas `/shopping/...` (todas exigem POST para ações; GET lê) |
+| `shopping/migrations/0001_initial.py` | Migração inicial |
+
+**Arquivos alterados:**
+
+| Arquivo | Mudança |
+|---|---|
+| `core/settings.py` | App `shopping` adicionado |
+| `core/urls.py` | `path("shopping/", include("shopping.urls"))` |
+| `static/css/mobile.css` | Drawer, botões de quantidade/preço, cards de lista e itens |
+| `templates/mobile/base_mobile.html` | Menu `⋯` substituído por **hambúrguer ☰** com drawer deslizante |
+| `templates/mobile/shopping/list.html` | Listas: criar nova, "em andamento" e histórico de "concluídas" |
+| `templates/mobile/shopping/detail.html` | Tela de compra: total ao vivo, adicionar item, definir preço, `− ×N +`, concluir |
+
+**Como funciona na compra:**
+- Item sem preço: campo vazio, não entra no total
+- Digitar o preço do item (`15`) e confirmar → item entra na soma
+- Tocar `+` acrescenta outra unidade do mesmo item (cada toque muda o total); `−` diminui
+- Preço aceito com vírgula ou ponto (`3,50` ou `3.50`)
+- Preço inválido (negativo) → mensagem de erro, sem quebrar
+- **Concluir compra**: marca a lista como concluída e lança `despesa` no extrato (`Alimentação`) com o total (data atual); lista concluída vira leitura no histórico e pode ser excluída
+- Módulo é **mobile-only**: desktop recebe 405; link "Versão desktop" na página de compras vai para o home desktop
+- Drawer: Início, Extrato, Lançar, **Lista de Compras**, Versão desktop, Instalar app, Sair
