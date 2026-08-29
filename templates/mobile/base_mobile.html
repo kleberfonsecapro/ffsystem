@@ -16,6 +16,14 @@
     <link rel="stylesheet" href="{% static 'css/style.css' %}">
     <link rel="stylesheet" href="{% static 'css/mobile.css' %}">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
+    <script>
+    (function() {
+        var saved = localStorage.getItem('sf-theme');
+        var theme = saved || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.style.colorScheme = theme;
+    })();
+    </script>
     {% block extra_head %}{% endblock %}
 </head>
 <body class="m-body">
@@ -159,7 +167,26 @@
     });
     </script>
 
-    
+    <script>
+    (function() {
+        function applyTheme(theme) {
+            localStorage.setItem('sf-theme', theme);
+            document.documentElement.setAttribute('data-theme', theme);
+            document.documentElement.style.colorScheme = theme;
+            var meta = document.querySelector('meta[name="theme-color"]');
+            if (meta) meta.setAttribute('content', theme === 'light' ? '#f4f5f9' : '#4f46e5');
+            document.querySelectorAll('[data-theme-btn]').forEach(function(el) {
+                el.classList.toggle('active', el.getAttribute('data-theme-btn') === theme);
+            });
+        }
+        document.querySelectorAll('[data-theme-btn]').forEach(function(el) {
+            el.addEventListener('click', function() {
+                applyTheme(el.getAttribute('data-theme-btn'));
+            });
+        });
+        applyTheme(document.documentElement.getAttribute('data-theme') || 'dark');
+    })();
+    </script>
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>

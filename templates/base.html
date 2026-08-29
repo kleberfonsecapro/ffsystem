@@ -15,6 +15,14 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer">
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" integrity="sha384-vsrfeLOOY6KuIYKDlmVH5UiBmgIdB1oEf7p01YgWHuqmOHfZr374+odEv96n9tNC" crossorigin="anonymous"></script>
     {% block extra_head %}{% endblock %}
+    <script>
+    (function() {
+        var saved = localStorage.getItem('sf-theme');
+        var theme = saved || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.style.colorScheme = theme;
+    })();
+    </script>
 </head>
 <body>
     {% if request.user.is_authenticated %}
@@ -45,6 +53,16 @@
                 <li><a href="{% url 'dashboard:settings' %}">
                     <i class="fa-solid fa-gear"></i> Configurações
                 </a></li>
+                <li>
+                    <div class="theme-toggle" role="group" aria-label="Seletor de tema">
+                        <button type="button" data-theme-btn="light" class="theme-toggle-btn">
+                            <i class="fa-solid fa-sun"></i> Claro
+                        </button>
+                        <button type="button" data-theme-btn="dark" class="theme-toggle-btn">
+                            <i class="fa-solid fa-moon"></i> Escuro
+                        </button>
+                    </div>
+                </li>
                 <li style="margin-top: auto;">
                     <a href="{{ request.path }}?view=mobile" style="font-size: 0.85rem;">
                         <i class="fa-solid fa-mobile-screen-button"></i> Versão mobile
@@ -102,6 +120,27 @@
     {% else %}
         {% block login_content %}{% endblock %}
     {% endif %}
+
+<script>
+(function() {
+    function applyTheme(theme) {
+        localStorage.setItem('sf-theme', theme);
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.style.colorScheme = theme;
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', theme === 'light' ? '#f4f5f9' : '#4f46e5');
+        document.querySelectorAll('[data-theme-btn]').forEach(function(btn) {
+            btn.classList.toggle('active', btn.getAttribute('data-theme-btn') === theme);
+        });
+    }
+    document.querySelectorAll('[data-theme-btn]').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            applyTheme(btn.getAttribute('data-theme-btn'));
+        });
+    });
+    applyTheme(document.documentElement.getAttribute('data-theme') || 'dark');
+})();
+</script>
 
 {% block extra_scripts %}{% endblock %}
 

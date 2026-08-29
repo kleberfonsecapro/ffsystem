@@ -1355,3 +1355,26 @@ urlpatterns = [...] + static(settings.MEDIA_URL, document_root=settings.MEDIA_RO
 - **Concluir compra**: marca a lista como concluída e lança `despesa` no extrato (`Alimentação`) com o total (data atual); lista concluída vira leitura no histórico e pode ser excluída
 - Módulo é **mobile-only**: desktop recebe 405; link "Versão desktop" na página de compras vai para o home desktop
 - Drawer: Início, Extrato, Lançar, **Lista de Compras**, Versão desktop, Instalar app, Sair
+
+### 47. Seletor de tema claro/escuro
+
+**Data:** Agosto 2026
+
+**Descrição:** A página web passou a ter seletor de tema **Claro/Escuro** disponível **após o login** (sidebar do desktop e menu ☰ mobile), com a escolha valendo para **o sistema inteiro** (desktop, mobile e páginas de autenticação refletem o tema salvo).
+
+**Arquivos alterados:**
+
+| Arquivo | Mudança |
+|---|---|
+| `static/css/style.css` | Bloco `:root[data-theme="light"]` com paleta clara; estilos `.theme-toggle` (pílulas Claro/Escuro) |
+| `templates/base.html` | Script no `<head>` aplica o tema antes do render (evita flash); seletor na sidebar; JS global `applyTheme` (localStorage + `theme-color`) |
+| `templates/mobile/base_mobile.html` | Script de init no `<head>` (tema salvo vale no mobile); seletor no drawer ☰; wiring `applyTheme` |
+| `static/css/mobile.css` | Overrides de claro para appbar/tabbar/cartões (mobile herda as variáveis) |
+| `templates/sw.js` | Cache bump `smartfinance-v5` |
+
+**Detalhes técnicos:**
+- Botão **não aparece na tela de login/cadastro** — fica só dentro do app (sidebar desktop + drawer mobile), após a autenticação
+- Tema default: preferência do sistema (`prefers-color-scheme`); fallback escuro
+- Escolha persistida em `localStorage['sf-theme']` e refletida em `data-theme` no `<html>`; pré-carregada no `<head>` de base desktop e mobile (sem flash e funcionando offline no PWA)
+- Mobile herda o tema automaticamente pelas mesmas CSS variables
+- `theme-color` do PWA muda junto com o tema

@@ -14,6 +14,27 @@ html, body {
     overscroll-behavior-y: none;
 }
 
+/* ---------- Tema claro (mobile herda as variáveis do desktop) ---------- */
+:root[data-theme="light"] .m-appbar {
+    background: rgba(255, 255, 255, 0.92);
+}
+
+:root[data-theme="light"] .m-tabbar {
+    background: rgba(255, 255, 255, 0.95);
+}
+
+:root[data-theme="light"] .m-balance-card {
+    background: linear-gradient(135deg, var(--bg-card), #eef0f6);
+}
+
+:root[data-theme="light"] .m-shop-qty {
+    background: #f1f2f6;
+}
+
+:root[data-theme="light"] .m-shop-price {
+    background: var(--bg-main);
+}
+
 body.m-body {
     min-height: 100dvh;
     display: flex;

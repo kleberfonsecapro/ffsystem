@@ -1,4 +1,4 @@
-const CACHE_NAME = "smartfinance-v3";
+const CACHE_NAME = "smartfinance-v5";
 const STATIC_ASSETS = [
   "/static/manifest.json",
   "/static/css/style.css",
