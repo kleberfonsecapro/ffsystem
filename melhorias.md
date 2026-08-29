@@ -1378,3 +1378,25 @@ urlpatterns = [...] + static(settings.MEDIA_URL, document_root=settings.MEDIA_RO
 - Escolha persistida em `localStorage['sf-theme']` e refletida em `data-theme` no `<html>`; pré-carregada no `<head>` de base desktop e mobile (sem flash e funcionando offline no PWA)
 - Mobile herda o tema automaticamente pelas mesmas CSS variables
 - `theme-color` do PWA muda junto com o tema
+
+### 48. Valor unitário como referência na Lista de Compras
+
+**Data:** Agosto 2026
+
+**Descrição:** Ao definir o preço de um item na lista de compras, ele agora é tratado como **referência de valor unitário** que permanece gravado (não some nem se perde), e o total da lista **muda ao vivo** a cada `+`/`−` no produto. Antes, os botões de quantidade só apareciam para itens já precificados e, ao digitar o preço e tocar direto no `+`, o valor digitado se perdia (o campo submetia sozinho e "engolia" o toque).
+
+**Arquivos alterados:**
+
+| Arquivo | Mudança |
+|---|---|
+| `shopping/views.py` | Endpoints `set-price`, `increase` e `decrease` respondem em **JSON** quando chamados via `fetch` (header `X-Requested-With`) — sem recarregar a página; `increase`/`decrease` também aceitam o campo `price` opcional, gravando a referência digitada no mesmo toque; validação com `Decimal` (vírgula ou ponto) |
+| `templates/mobile/shopping/detail.html` | Botões `− / ×N / +` **sempre visíveis** (mesmo para itens sem preço); campo de preço `type=text inputmode=decimal` (vírgula no teclado); interações por `fetch` com atualização imediata do total |
+| `static/css/mobile.css` | Ajustes de quantidade |
+
+**Como funciona:**
+- Preço digitado e confirmado (sair do campo) vira referência do item e **permanece** no campo
+- Tocar `+`/`−`: envia o preço atual do campo junto se ainda não foi salvo (toca direto sem perder o valor) e ajusta a quantidade; o total muda na hora, sem reload
+- Item sem preço: `+`/`−` só muda a quantidade (não entra no total)
+- Preço inválido/negativo → resposta de erro sem quebrar a tela
+- Fluxo completo de back end (Fallback) continua existindo: as rotas também aceitam POST de formulário normal
+- `manage.py check` e `makemigrations --check` limpos

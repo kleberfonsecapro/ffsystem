@@ -1,4 +1,4 @@
-from django.http import HttpResponseNotAllowed
+from django.http import HttpResponseNotAllowed, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.contrib import messages
 from django.utils import timezone
@@ -12,6 +12,41 @@ from .models import ShoppingList, ShoppingItem
 def _mobile(request):
     """Renderiza a versão mobile do módulo (indisponível no desktop por ora)."""
     return getattr(request, "is_mobile", False)
+
+
+def _xhr(request):
+    return request.headers.get("X-Requested-With") == "XMLHttpRequest"
+
+
+def _parse_price(raw):
+    """Converte '15', '15,50' ou '15.50' em Decimal; lança ValueError se inválido."""
+    from decimal import Decimal, InvalidOperation
+    value = (raw or "").strip().replace(",", ".")
+    if not value:
+        raise ValueError
+    try:
+        price = Decimal(value)
+    except InvalidOperation:
+        raise ValueError
+    if price < 0:
+        raise ValueError
+    return price
+
+
+def _shop_payload(shopping, item=None):
+    data = {
+        "total": float(shopping.total),
+        "priced_count": shopping.priced_count,
+        "items_count": shopping.items.count(),
+    }
+    if item is not None:
+        data["item"] = {
+            "pk": item.pk,
+            "quantity": item.quantity,
+            "price": float(item.price) if item.price is not None else None,
+            "subtotal": float(item.subtotal),
+        }
+    return JsonResponse(data)
 
 
 @login_required
@@ -77,16 +112,16 @@ def shopping_set_price(request, item_pk):
     if not _mobile(request):
         return HttpResponseNotAllowed(["POST"])
     item = _get_own_item(item_pk, request.user)
-    raw = (request.POST.get("price") or "").strip().replace(",", ".")
     try:
-        price = float(raw)
-        if price < 0:
-            raise ValueError
+        item.price = _parse_price(request.POST.get("price"))
     except ValueError:
+        if _xhr(request):
+            return JsonResponse({"error": "Preço inválido."}, status=400)
         messages.error(request, "Preço inválido.")
         return redirect("shopping:detail", pk=item.shopping_list.pk)
-    item.price = price
     item.save(update_fields=["price"])
+    if _xhr(request):
+        return _shop_payload(item.shopping_list, item)
     return redirect("shopping:detail", pk=item.shopping_list.pk)
 
 
@@ -95,8 +130,19 @@ def shopping_increase(request, item_pk):
     if not _mobile(request):
         return HttpResponseNotAllowed(["POST"])
     item = _get_own_item(item_pk, request.user)
+    raw_price = request.POST.get("price")
+    if raw_price not in (None, ""):
+        try:
+            item.price = _parse_price(raw_price)
+        except ValueError:
+            if _xhr(request):
+                return JsonResponse({"error": "Preço inválido."}, status=400)
+            messages.error(request, "Preço inválido.")
+            return redirect("shopping:detail", pk=item.shopping_list.pk)
     item.quantity += 1
-    item.save(update_fields=["quantity"])
+    item.save()
+    if _xhr(request):
+        return _shop_payload(item.shopping_list, item)
     return redirect("shopping:detail", pk=item.shopping_list.pk)
 
 
@@ -105,9 +151,20 @@ def shopping_decrease(request, item_pk):
     if not _mobile(request):
         return HttpResponseNotAllowed(["POST"])
     item = _get_own_item(item_pk, request.user)
+    raw_price = request.POST.get("price")
+    if raw_price not in (None, ""):
+        try:
+            item.price = _parse_price(raw_price)
+        except ValueError:
+            if _xhr(request):
+                return JsonResponse({"error": "Preço inválido."}, status=400)
+            messages.error(request, "Preço inválido.")
+            return redirect("shopping:detail", pk=item.shopping_list.pk)
     if item.quantity > 1:
         item.quantity -= 1
-        item.save(update_fields=["quantity"])
+        item.save()
+    if _xhr(request):
+        return _shop_payload(item.shopping_list, item)
     return redirect("shopping:detail", pk=item.shopping_list.pk)
 
 
