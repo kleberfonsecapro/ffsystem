@@ -1,0 +1,131 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>{% block title %}SmartFinance{% endblock %}</title>
+    <link rel="manifest" href="{% static 'manifest.json' %}">
+    <meta name="theme-color" content="#4f46e5">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="SmartFinance">
+    <link rel="apple-touch-icon" href="{% static 'apple-touch-icon.png' %}">
+    <link rel="icon" type="image/png" href="{% static 'icon-192.png' %}">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/mobile.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="m-body">
+
+    <header class="m-appbar">
+        <div class="m-brand"><i class="fa-solid fa-chart-pie"></i> SmartFinance</div>
+        <button type="button" class="m-icon-btn" id="m-more-btn" aria-label="Mais opções">
+            <i class="fa-solid fa-ellipsis-vertical"></i>
+        </button>
+    </header>
+
+    <div class="m-more-menu" id="m-more-menu" hidden>
+        <a class="m-menu-item" href="{{ request.path }}?view=desktop">
+            <i class="fa-solid fa-desktop"></i> Versão desktop
+        </a>
+        <button type="button" class="m-menu-item" id="m-pwa-install" hidden>
+            <i class="fa-solid fa-download"></i> Instalar app
+        </button>
+        <form method="POST" action="{% url 'users:logout' %}">
+            {% csrf_token %}
+            <button type="submit" class="m-menu-item m-menu-danger">
+                <i class="fa-solid fa-right-from-bracket"></i> Sair
+            </button>
+        </form>
+    </div>
+
+    {% if messages %}
+    <div class="m-messages">
+        {% for message in messages %}
+        <div class="notification {% if message.tags == 'success' %}notification-success{% else %}notification-error{% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <main class="m-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <nav class="m-tabbar">
+        <a href="{% url 'dashboard:home' %}" class="m-tab {% if request.resolver_match.app_name == 'dashboard' and request.resolver_match.url_name == 'home' %}active{% endif %}">
+            <i class="fa-solid fa-house"></i><span>Início</span>
+        </a>
+        <a href="{% url 'finance:add' %}" class="m-tab m-tab-fab {% if request.resolver_match.app_name == 'finance' and request.resolver_match.url_name == 'add' %}active{% elif request.resolver_match.url_name == 'edit' %}active{% endif %}">
+            <span class="m-fab"><i class="fa-solid fa-plus"></i></span>
+            <span class="m-tab-label">Lançar</span>
+        </a>
+        <a href="{% url 'finance:list' %}" class="m-tab {% if request.resolver_match.app_name == 'finance' and request.resolver_match.url_name == 'list' %}active{% endif %}">
+            <i class="fa-solid fa-receipt"></i><span>Extrato</span>
+        </a>
+    </nav>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var moreBtn = document.getElementById('m-more-btn');
+        var moreMenu = document.getElementById('m-more-menu');
+        if (moreBtn && moreMenu) {
+            moreBtn.addEventListener('click', function(e) {
+                e.stopPropagation();
+                moreMenu.hidden = !moreMenu.hidden;
+            });
+            document.addEventListener('click', function(e) {
+                if (!moreMenu.hidden && !moreMenu.contains(e.target)) {
+                    moreMenu.hidden = true;
+                }
+            });
+        }
+
+        var notifications = document.querySelectorAll('.notification');
+        notifications.forEach(function(el) {
+            setTimeout(function() {
+                el.classList.add('fade-out');
+                setTimeout(function() {
+                    el.style.display = 'none';
+                }, 500);
+            }, 4000);
+        });
+
+        var deferredPrompt = null;
+        var installBtn = document.getElementById('m-pwa-install');
+        window.addEventListener('beforeinstallprompt', function(e) {
+            e.preventDefault();
+            deferredPrompt = e;
+            if (installBtn) installBtn.hidden = false;
+        });
+        if (installBtn) {
+            installBtn.addEventListener('click', function() {
+                if (deferredPrompt) {
+                    deferredPrompt.prompt();
+                    deferredPrompt.userChoice.then(function() {
+                        deferredPrompt = null;
+                        installBtn.hidden = true;
+                    });
+                }
+            });
+        }
+        window.addEventListener('appinstalled', function() {
+            if (installBtn) installBtn.hidden = true;
+        });
+
+        if ('serviceWorker' in navigator) {
+            var isStandalone = window.matchMedia('(display-mode: standalone)').matches
+                            || window.matchMedia('(display-mode: fullscreen)').matches
+                            || window.navigator.standalone;
+            if (!isStandalone) {
+                navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(function() {});
+            }
+        }
+    });
+    </script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

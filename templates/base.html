@@ -46,6 +46,11 @@
                     <i class="fa-solid fa-gear"></i> Configurações
                 </a></li>
                 <li style="margin-top: auto;">
+                    <a href="{{ request.path }}?view=mobile" style="font-size: 0.85rem;">
+                        <i class="fa-solid fa-mobile-screen-button"></i> Versão mobile
+                    </a>
+                </li>
+                <li>
                     <form method="POST" action="{% url 'users:logout' %}" style="display: inline;">
                         {% csrf_token %}
                         <button type="submit" class="logout-btn">

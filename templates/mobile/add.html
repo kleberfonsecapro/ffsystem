@@ -1,0 +1,126 @@
+{% extends 'mobile/base_mobile.html' %}
+
+{% block title %}{% if editing %}Editar - SmartFinance{% else %}Lançar - SmartFinance{% endif %}{% endblock %}
+
+{% block content %}
+<div class="m-form-head">
+    <h1>{% if editing %}Editar movimentação{% else %}Nova movimentação{% endif %}</h1>
+</div>
+
+{% if form.errors %}
+<div class="m-form-errors">
+    {% for field, errors in form.errors.items %}
+        {% for error in errors %}<div>{{ error }}</div>{% endfor %}
+    {% endfor %}
+</div>
+{% endif %}
+
+<form method="POST" action="{% if editing %}{% url 'finance:edit' form.instance.pk %}{% else %}{% url 'finance:add' %}{% endif %}" class="m-form">
+    {% csrf_token %}
+
+    <div class="m-form-field m-type-seg">
+        {{ form.type }}
+    </div>
+
+    <div class="m-form-field">
+        <label for="id_description">{{ form.description.label }}</label>
+        {{ form.description }}
+    </div>
+
+    <div class="m-form-field">
+        <label for="id_amount">{{ form.amount.label }}</label>
+        {{ form.amount }}
+    </div>
+
+    {% if not editing %}
+    <div class="m-switch">
+        <span><i class="fa-solid fa-calendar-days"></i> Pagamento parcelado</span>
+        {{ form.is_installment }}
+    </div>
+
+    <div class="m-form-field" id="m-installment-fields" hidden>
+        <label for="id_installment_total">{{ form.installment_total.label }}</label>
+        {{ form.installment_total }}
+        <div class="m-tx-meta" id="m-installment-preview" style="margin-top: 0.4rem;"></div>
+    </div>
+    {% endif %}
+
+    <div class="m-form-field">
+        <label for="id_date">{{ form.date.label }}</label>
+        {{ form.date }}
+    </div>
+
+    <div class="m-form-field">
+        <label for="id_category_ref">{{ form.category_ref.label }}</label>
+        {{ form.category_ref }}
+    </div>
+
+    <button type="submit" class="m-submit">
+        {% if editing %}Atualizar{% else %}Salvar transação{% endif %}
+    </button>
+</form>
+
+{% if editing %}
+<form method="POST" action="{% url 'finance:delete' form.instance.pk %}"
+      onsubmit="return confirm('Excluir esta transação? Esta ação não pode ser desfeita.')">
+    {% csrf_token %}
+    <button type="submit" class="m-delete-btn" style="width: 100%; margin-top: 0.75rem;">Excluir transação</button>
+</form>
+{% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+{% if not editing %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    var checkbox = document.getElementById('id_is_installment');
+    var fields = document.getElementById('m-installment-fields');
+    var amountInput = document.getElementById('id_amount');
+    var dateInput = document.getElementById('id_date');
+    var totalInput = document.getElementById('id_installment_total');
+    var preview = document.getElementById('m-installment-preview');
+    var amountLabel = document.querySelector('label[for="id_amount"]');
+    var dateLabel = document.querySelector('label[for="id_date"]');
+
+    if (!checkbox || !fields) return;
+
+    function updatePreview() {
+        var amount = parseFloat(amountInput.value) || 0;
+        var total = parseInt(totalInput.value) || 0;
+        if (checkbox.checked && amount > 0 && total >= 2) {
+            var cents = Math.round(amount * 100);
+            var base = Math.floor(cents / total);
+            var rem = cents % total;
+            if (rem === 0) {
+                preview.textContent = total + 'x de R$ ' + (base / 100).toFixed(2) + ' – sem juros';
+            } else {
+                preview.textContent = total + 'x: ' + rem + 'x de R$ ' + ((base + 1) / 100).toFixed(2) +
+                                     ' e ' + (total - rem) + 'x de R$ ' + (base / 100).toFixed(2) + ' – sem juros';
+            }
+        } else {
+            preview.textContent = '';
+        }
+    }
+
+    function toggleInstallment() {
+        fields.hidden = !checkbox.checked;
+        if (checkbox.checked) {
+            if (amountLabel) amountLabel.textContent = 'Valor total (R\$)';
+            if (amountInput) amountInput.placeholder = 'Ex: 1200.00';
+            if (dateLabel) dateLabel.textContent = 'Data da primeira parcela';
+        } else {
+            if (amountLabel) amountLabel.textContent = 'Valor (R\$)';
+            if (amountInput) amountInput.placeholder = '0.00';
+            if (dateLabel) dateLabel.textContent = 'Data';
+        }
+        updatePreview();
+    }
+
+    checkbox.addEventListener('change', toggleInstallment);
+    amountInput.addEventListener('input', updatePreview);
+    totalInput.addEventListener('input', updatePreview);
+    toggleInstallment();
+});
+</script>
+{% endif %}
+{% endblock %}

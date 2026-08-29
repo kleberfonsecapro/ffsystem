@@ -1268,3 +1268,54 @@ urlpatterns = [...] + static(settings.MEDIA_URL, document_root=settings.MEDIA_RO
 - Se `deferredPrompt` existe ao clicar → `prompt()` nativo (instalação padrão)
 - Se não existe → esconde botão e mostra fallback: *"Para instalar, use o menu do navegador: Compartilhar → Adicionar à Tela Inicial"*
 - Fallback também desaparece quando `appinstalled` dispara
+
+### 45. Versão Mobile (PWA) com detecção automática de dispositivo
+
+**Data:** Agosto 2026
+
+**Descrição:** O acesso agora é dividido em duas experiências: uma página mobile (PWA, touch-first) e a versão desktop, com detecção automática. Sempre que o sistema é acessado de um celular, o usuário é direcionado para a página mobile; em desktop, permanece na página atual. A troca manual é possível via `?view=mobile|desktop`.
+
+**Arquivos criados:**
+
+| Arquivo | Descrição |
+|---|---|
+| `core/device.py` | Detecção de User-Agent + `DeviceMiddleware` (override `?view=`, sessão, `request.is_mobile`) |
+| `core/context_processors.py` | Expõe `is_mobile`/`is_desktop`/`device` aos templates |
+| `static/css/mobile.css` | Estilos do shell mobile: app bar, tab bar com FAB, cards, chips, formulário touch-first, safe-areas |
+| `templates/mobile/base_mobile.html` | Base mobile: app bar, menu "⋯" (versão desktop, instalar app, sair), tab bar (Início / + / Extrato), notificações auto-fade, instalação PWA e service worker |
+| `templates/mobile/home.html` | Dashboard mobile: saudação, cartão de saldo, receitas/despesas do mês, "a lançar", últimas movimentações |
+| `templates/mobile/list.html` | Extrato mobile: navegação ‹ mês ›, chips de filtro (tipo), seletor de categoria, cards por grupo e grupo de parcelas |
+| `templates/mobile/add.html` | Formulário mobile (adição/edição): tipo segmentado, parcelamento, exclusão |
+
+**Arquivos alterados:**
+
+| Arquivo | Mudança |
+|---|---|
+| `core/settings.py` | `DeviceMiddleware` no MIDDLEWARE (após sessions); context processor `device` |
+| `dashboard/views.py` | `home` renderiza `mobile/home.html` para mobile; adiciona dia da semana/mês em pt-BR; ordena `recent_transactions` por data |
+| `finance/views.py` | `finance_list`/`add`/`edit` escolhem template mobile; helper `mobile_or`; contexto de navegação de mês (`prev_month`, `next_month`, `month_display`) |
+| `finance/templatetags/finance_extras.py` | Filtro `brl` (R$ 1.234,56) |
+| `templates/base.html` | Link "Versão mobile" na sidebar |
+| `templates/sw.js` | Cache bump `smartfinance-v3` |
+| `melhorias.md` | Esta seção |
+
+**Detalhes técnicos:**
+
+**1. Detecção:**
+- Regex de User-Agent: `iphone|ipod|webos|blackberry|opera mini|iemobile|windows phone|\bmobile\b`
+- `android` e `ipad` **não** disparam mobile propositalmente (tablets e "Request Desktop Site" permanecem desktop)
+- `?view=mobile|desktop` faz 302 para a URL limpa e grava a escolha na sessão (`device_view`)
+
+**2. Rendering:**
+- Mesmas URLs, render condicional: middleware define `request.is_mobile`; as views escolhem `mobile/…` ou o template desktop
+- Páginas fora do escopo mobile (Análise, Relatórios, Chat, Configurações, Login) continuam com o template desktop responsivo
+
+**3. PWA mobile:**
+- Mesmo `manifest.json`/`sw.js` (start_url "/" + network-first para HTML garantem a página certa por dispositivo)
+- Botão "Instalar app" no menu ⋯ (aparece via `beforeinstallprompt`)
+- Safe-areas (`env(safe-area-inset-*)`) para notch/home indicator
+
+**4. Mobile UX:**
+- Tab bar fixa inferior: Início, FAB "+" (Lançar), Extrato
+- Alvos de toque ≥ 46px; formulário com tipo segmentado (Receita/Despesa)
+- Extrato com navegação de mês e chips de filtro preservando filtros ativos

@@ -1,0 +1,131 @@
+{% extends 'mobile/base_mobile.html' %}
+{% load finance_extras %}
+
+{% block title %}Extrato - SmartFinance{% endblock %}
+
+{% block content %}
+<div class="m-month-nav">
+    <a class="m-icon-btn" href="?mes={{ prev_month }}{% if selected_type %}&tipo={{ selected_type }}{% endif %}{% if selected_category %}&categoria={{ selected_category }}{% endif %}" aria-label="Mês anterior">
+        <i class="fa-solid fa-chevron-left"></i>
+    </a>
+    <span class="m-month-title">{{ month_display|date:"F Y" }}</span>
+    <a class="m-icon-btn" href="?mes={{ next_month }}{% if selected_type %}&tipo={{ selected_type }}{% endif %}{% if selected_category %}&categoria={{ selected_category }}{% endif %}" aria-label="Próximo mês">
+        <i class="fa-solid fa-chevron-right"></i>
+    </a>
+</div>
+
+<div class="m-filter-chips">
+    <a class="m-chip {% if not selected_type %}active{% endif %}"
+       href="?{% if selected_month %}mes={{ selected_month }}&{% endif %}{% if selected_category %}categoria={{ selected_category }}{% endif %}">Todos</a>
+    <a class="m-chip m-chip-income {% if selected_type == 'receita' %}active{% endif %}"
+       href="?{% if selected_month %}mes={{ selected_month }}&{% endif %}tipo=receita{% if selected_category %}&categoria={{ selected_category }}{% endif %}">Receitas</a>
+    <a class="m-chip m-chip-expense {% if selected_type == 'despesa' %}active{% endif %}"
+       href="?{% if selected_month %}mes={{ selected_month }}&{% endif %}tipo=despesa{% if selected_category %}&categoria={{ selected_category }}{% endif %}">Despesas</a>
+    <a class="m-chip m-chip-installment {% if selected_type == 'despesa_parcelada' %}active{% endif %}"
+       href="?{% if selected_month %}mes={{ selected_month }}&{% endif %}tipo=despesa_parcelada{% if selected_category %}&categoria={{ selected_category }}{% endif %}">Parceladas</a>
+</div>
+
+{% if categories_available %}
+<select class="m-cat-filter" onchange="location.href = this.value;">
+    <option value="?{% if selected_month %}mes={{ selected_month }}&{% endif %}{% if selected_type %}tipo={{ selected_type }}{% endif %}">Todas as categorias</option>
+    {% for cat in categories_available %}
+    <option value="?{% if selected_month %}mes={{ selected_month }}&{% endif %}{% if selected_type %}tipo={{ selected_type }}&{% endif %}categoria={{ cat }}"
+            {% if selected_category == cat %}selected{% endif %}>{{ cat }}</option>
+    {% endfor %}
+</select>
+{% endif %}
+
+{% if selected_type == "despesa_parcelada" %}
+    {% for group in grouped_transactions %}
+    <div class="m-inst-group">
+        <div class="m-inst-head">
+            <div>
+                <div class="m-inst-title"><i class="fa-solid fa-layer-group"></i> {{ group.description }}</div>
+                <div class="m-inst-meta">
+                    <i class="fa-solid fa-tag"></i> {{ group.category }}
+                    &middot; <i class="fa-solid fa-calendar"></i> {{ group.first_date|date:"d/m/Y" }} a {{ group.last_date|date:"d/m/Y" }}
+                </div>
+            </div>
+            <div style="text-align: right;">
+                <div class="m-inst-total">{{ group.total_amount|brl }}</div>
+                {% if group.group_id %}
+                <form method="POST" action="{% url 'finance:delete_installment_group' group.group_id %}"
+                      onsubmit="return confirm('Excluir TODAS as {{ group.installment_total }} parcelas?')">
+                    {% csrf_token %}
+                    <button type="submit" class="m-inst-delete" aria-label="Excluir grupo">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+        <hr class="m-divider">
+        {% for tx in group.installments %}
+        <div class="m-row {% if tx.paid %}m-tx-paid{% endif %}">
+            <span class="m-row-date">{{ tx.date|date:"d/m" }}</span>
+            <span class="m-row-body">
+                {{ tx.installment_number }}/{{ tx.installment_total }}
+                {% if tx.paid %}<s>{{ tx.description }}</s>{% else %}{{ tx.description }}{% endif %}
+            </span>
+            <span class="m-row-val">{{ tx.amount|brl }}</span>
+            <form method="POST" action="{% url 'finance:toggle_paid' tx.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="m-tx-paid-btn" aria-label="Alternar paga">
+                    {% if tx.paid %}<i class="fa-solid fa-rotate-left"></i>
+                    {% else %}<i class="fa-solid fa-check" style="color: var(--text-secondary);"></i>{% endif %}
+                </button>
+            </form>
+            <a class="m-tx-edit" href="{% url 'finance:edit' tx.pk %}" aria-label="Editar">
+                <i class="fa-solid fa-pen-to-square"></i>
+            </a>
+        </div>
+        {% endfor %}
+    </div>
+    {% empty %}
+    <div class="m-empty">Nenhuma despesa parcelada neste mês.</div>
+    {% endfor %}
+
+{% else %}
+    {% for group in grouped_transactions %}
+    {% if group.month %}
+    <div class="m-group-head">
+        <span class="m-group-month">{{ group.month|date:"F Y" }}</span>
+        <span class="m-group-totals">
+            <span class="pos">R+ {{ group.income|brl }}</span> · <span class="neg">R- {{ group.expense|brl }}</span>
+        </span>
+    </div>
+    {% endif %}
+
+    {% for tx in group.transactions %}
+    <div class="m-tx-card {% if tx.paid %}m-tx-paid{% endif %}">
+        <div class="m-tx-icon {{ tx.type }}">
+            {% if tx.type == 'receita' %}<i class="fa-solid fa-arrow-trend-up"></i>
+            {% else %}<i class="fa-solid fa-arrow-trend-down"></i>{% endif %}
+        </div>
+        <div class="m-tx-body">
+            <div class="m-tx-title">
+                {% if tx.paid %}<s>{% endif %}{{ tx.description }}{% if tx.paid %}</s>{% endif %}
+                {% if tx.is_installment %}<span class="m-tx-parcela">{{ tx.installment_number }}/{{ tx.installment_total }}</span>{% endif %}
+            </div>
+            <div class="m-tx-meta">{{ tx.category_display }} &middot; {{ tx.date|date:"d/m/Y" }}{% if tx.documents.all %} &middot; <i class="fa-solid fa-paperclip"></i>{% endif %}</div>
+        </div>
+        <div class="m-tx-right">
+            <div class="m-tx-amount {{ tx.type }}">{{ tx.amount|brl }}</div>
+            <form method="POST" action="{% url 'finance:toggle_paid' tx.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="m-tx-paid-btn" aria-label="Alternar paga">
+                    {% if tx.paid %}<i class="fa-solid fa-rotate-left"></i>
+                    {% else %}<i class="fa-solid fa-check" style="color: var(--text-secondary);"></i>{% endif %}
+                </button>
+            </form>
+        </div>
+        <a class="m-tx-edit" href="{% url 'finance:edit' tx.pk %}" aria-label="Editar">
+            <i class="fa-solid fa-pen-to-square"></i>
+        </a>
+    </div>
+    {% endfor %}
+    {% empty %}
+    <div class="m-empty">Nenhuma movimentação neste mês.<br>Toque no botão <strong>+</strong> para lançar.</div>
+    {% endfor %}
+{% endif %}
+{% endblock %}

@@ -55,6 +55,33 @@ def csv_formula_safe(value):
     return value
 
 
+def mobile_or(request, mobile_name, desktop_name):
+    """Escolhe o template conforme o dispositivo detectado no middleware."""
+    return mobile_name if getattr(request, "is_mobile", False) else desktop_name
+
+
+def month_nav_context(selected_month, months_dates):
+    """Navegação ‹ mês › para a lista mobile. Retorna chaves YYYY-MM vizinhas."""
+    from datetime import date
+
+    if selected_month:
+        year, month = int(selected_month[:4]), int(selected_month[5:7])
+    elif months_dates:
+        first = months_dates[0]
+        year, month = first.year, first.month
+    else:
+        today = date.today()
+        year, month = today.year, today.month
+
+    first = date(year=year, month=month, day=1)
+    return {
+        "current_month": first.strftime("%Y-%m"),
+        "prev_month": (first - relativedelta(months=1)).strftime("%Y-%m"),
+        "next_month": (first + relativedelta(months=1)).strftime("%Y-%m"),
+        "month_display": first,
+    }
+
+
 @login_required(login_url="/users/login/")
 def finance_list(request):
     qs_base = Transaction.objects.filter(user=request.user).prefetch_related("documents").order_by("-date", "-created_at")
@@ -139,15 +166,18 @@ def finance_list(request):
             else:
                 grouped[-1]["expense"] += tx.amount
 
-    return render(request, "finance_list.html", {
+    months_dates = [m["month"] for m in months_available]
+
+    return render(request, mobile_or(request, "mobile/list.html", "finance_list.html"), {
         "grouped_transactions": grouped,
-        "months_available": [m["month"] for m in months_available],
+        "months_available": months_dates,
         "selected_month": selected_month,
         "selected_type": selected_type,
         "selected_category": selected_category,
         "categories_available": categories_available,
         "type_choices": type_choices,
         "import_form": CSVImportForm(),
+        **month_nav_context(selected_month, months_dates),
     })
 
 
@@ -357,7 +387,7 @@ def finance_add(request):
     else:
         form = TransactionForm(user=request.user)
 
-    return render(request, "finance_add.html", {"form": form})
+    return render(request, mobile_or(request, "mobile/add.html", "finance_add.html"), {"form": form})
 
 
 @login_required(login_url="/users/login/")
@@ -470,7 +500,7 @@ def finance_edit(request, pk):
             return redirect("finance:list")
     else:
         form = TransactionForm(instance=transaction, user=request.user)
-    return render(request, "finance_add.html", {"form": form, "editing": True})
+    return render(request, mobile_or(request, "mobile/add.html", "finance_add.html"), {"form": form, "editing": True})
 
 
 @login_required(login_url="/users/login/")

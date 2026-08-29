@@ -10,6 +10,7 @@ MESES_PT_ABBR = [
     "", "Jan", "Fev", "Mar", "Abr", "Mai", "Jun",
     "Jul", "Ago", "Set", "Out", "Nov", "Dez",
 ]
+SEMANA_PT = ["Segunda-feira", "Terça-feira", "Quarta-feira", "Quinta-feira", "Sexta-feira", "Sábado", "Domingo"]
 from django.shortcuts import render, redirect
 from django.contrib.auth.decorators import login_required
 from users.forms import AlterarSenhaForm
@@ -71,12 +72,16 @@ def home(request):
         "next_income": next_income,
         "next_expense": next_expense,
         "next_month_name": next_month_name,
-        "recent_transactions": transactions[:5],
+        "today": today,
+        "month_name": MESES_PT[today.month],
+        "today_weekday": SEMANA_PT[today.weekday()],
+        "recent_transactions": transactions.order_by("-date", "-created_at")[:5],
         "chart_labels": json.dumps(labels),
         "chart_income": json.dumps(income_data),
         "chart_expense": json.dumps(expense_data),
     }
-    return render(request, "dashboard.html", context)
+    template = "mobile/home.html" if getattr(request, "is_mobile", False) else "dashboard.html"
+    return render(request, template, context)
 
 @login_required(login_url="/users/login/")
 def insight_api(request):

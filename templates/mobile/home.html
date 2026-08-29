@@ -1,0 +1,64 @@
+{% extends 'mobile/base_mobile.html' %}
+{% load finance_extras %}
+
+{% block title %}Início - SmartFinance{% endblock %}
+
+{% block content %}
+<section class="m-greeting">
+    <div class="m-greeting-title">Olá, {{ request.user.username|title }}</div>
+    <div class="m-greeting-sub">{{ today_weekday }}, {{ today|date:"d/m/Y" }}</div>
+</section>
+
+<div class="m-balance-card">
+    <div class="m-balance-label">Saldo do mês</div>
+    <div class="m-balance-value {% if current_balance < 0 %}m-amount-negative{% else %}m-amount-positive{% endif %}">
+        {{ current_balance|brl }}
+    </div>
+    <div class="m-balance-period">{{ month_name }}</div>
+</div>
+
+<div class="m-stats-grid">
+    <div class="m-stat-card m-stat-income">
+        <span>Receitas</span>
+        <strong>{{ total_income|brl }}</strong>
+    </div>
+    <div class="m-stat-card m-stat-expense">
+        <span>Despesas</span>
+        <strong>{{ total_expense|brl }}</strong>
+    </div>
+</div>
+
+{% if next_month_name %}
+<div class="m-next-card">
+    <i class="fa-solid fa-calendar-plus"></i>
+    <div>A lançar em <strong>{{ next_month_name }}</strong>
+        <span class=""><small>Receitas {{ next_income|brl }} / Despesas {{ next_expense|brl }}</small></span>
+    </div>
+</div>
+{% endif %}
+
+<div class="m-section-title">Últimas movimentações</div>
+
+{% for tx in recent_transactions %}
+<div class="m-tx-card {% if tx.paid %}m-tx-paid{% endif %}">
+    <div class="m-tx-icon {{ tx.type }}">
+        {% if tx.type == 'receita' %}<i class="fa-solid fa-arrow-trend-up"></i>
+        {% else %}<i class="fa-solid fa-arrow-trend-down"></i>{% endif %}
+    </div>
+    <div class="m-tx-body">
+        <div class="m-tx-title">
+            {% if tx.paid %}<s>{% endif %}{{ tx.description }}{% if tx.paid %}</s>{% endif %}
+            {% if tx.is_installment %}<span class="m-tx-parcela">{{ tx.installment_number }}/{{ tx.installment_total }}</span>{% endif %}
+        </div>
+        <div class="m-tx-meta">{{ tx.category_display }} &middot; {{ tx.date|date:"d/m/Y" }}</div>
+    </div>
+    <div class="m-tx-amount {{ tx.type }}">{{ tx.amount|brl }}</div>
+</div>
+{% empty %}
+<div class="m-empty">
+    Nenhuma movimentação ainda.<br>Toque no botão <strong>+</strong> para lançar a primeira.
+</div>
+{% endfor %}
+
+<a class="m-see-all" href="{% url 'finance:list' %}">Ver extrato completo</a>
+{% endblock %}
