@@ -743,6 +743,16 @@ body.m-drawer-open {
     min-height: var(--m-touch);
 }
 
+.m-shop-item-noprice { color: var(--text-secondary); font-size: 0.85rem; font-style: italic; }
+
+.m-shopping-card-body {
+    flex: 1;
+    min-width: 0;
+    text-decoration: none;
+    color: inherit;
+    display: block;
+}
+
 .m-shopping-card-name { font-weight: 600; font-size: 1rem; }
 .m-shopping-card-name i { color: var(--accent-blue); margin-right: 0.3rem; }
 .m-shopping-card-meta { color: var(--text-secondary); font-size: 0.8rem; margin-top: 0.2rem; }

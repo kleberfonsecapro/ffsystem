@@ -45,14 +45,15 @@
 <div class="m-section-title">Concluídas</div>
 {% for l in done_lists %}
 <div class="m-shopping-card m-shopping-card-done">
-    <div class="m-shopping-card-body">
+    <a class="m-shopping-card-body" href="{% url 'shopping:detail' l.pk %}">
         <div class="m-shopping-card-name">{{ l.name }}</div>
         <div class="m-shopping-card-meta">
             {{ l.items.count }} item{{ l.items.count|pluralize }}
             &middot; {{ l.concluded_at|date:"d/m/Y" }}
             &middot; <strong class="m-shopping-done-total">{{ l.total|brl }}</strong>
         </div>
-    </div>
+    </a>
+    <div class="m-shopping-card-cta"><i class="fa-solid fa-chevron-right"></i></div>
     <form method="POST" action="{% url 'shopping:delete' l.pk %}"
           onsubmit="return confirm('Excluir a lista concluída?')">
         {% csrf_token %}

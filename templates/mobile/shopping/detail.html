@@ -73,9 +73,13 @@
     {% else %}
     <div class="m-shop-item-row">
         {% if item.quantity > 1 %}<span class="m-shop-qty-static">×{{ item.quantity }}</span>{% endif %}
-        <span class="m-shop-item-price">{{ item.price|brl }}</span>
-        {% if item.quantity > 1 %}
-        <span class="m-shop-item-subtotal">{{ item.subtotal|brl }}</span>
+        {% if item.price is not None %}
+            <span class="m-shop-item-price">{{ item.price|brl }}</span>
+            {% if item.quantity > 1 %}
+            <span class="m-shop-item-subtotal">{{ item.subtotal|brl }}</span>
+            {% endif %}
+        {% else %}
+            <span class="m-shop-item-noprice">sem preço</span>
         {% endif %}
     </div>
     {% endif %}
