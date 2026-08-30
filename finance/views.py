@@ -5,7 +5,7 @@ from datetime import datetime
 import json
 from decimal import Decimal, InvalidOperation
 from django.shortcuts import render, redirect, get_object_or_404
-from django.http import FileResponse, HttpResponse
+from django.http import FileResponse, HttpResponse, JsonResponse
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.views.decorators.http import require_http_methods, require_POST
@@ -429,6 +429,8 @@ def finance_toggle_paid(request, pk):
     transaction = get_object_or_404(Transaction, pk=pk, user=request.user)
     transaction.paid = not transaction.paid
     transaction.save()
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return JsonResponse({"ok": True, "pk": transaction.pk, "paid": transaction.paid})
     status = "paga" if transaction.paid else "não paga"
     messages.success(request, f"Transação marcada como {status}!")
     return redirect("finance:list")

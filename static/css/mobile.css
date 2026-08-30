@@ -388,6 +388,9 @@ body.m-drawer-open {
 
 .m-tx-paid .m-tx-title { color: var(--text-secondary); }
 
+.m-tx-paid .m-tx-title,
+.m-row.m-tx-paid .m-row-body { text-decoration: line-through; }
+
 .m-tx-meta { color: var(--text-secondary); font-size: 0.78rem; margin-top: 2px; }
 
 .m-tx-parcela {

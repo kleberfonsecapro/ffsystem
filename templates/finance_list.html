@@ -151,14 +151,14 @@
                             </td>
                             <td>
                                 {% if tx.paid %}
-                                    <span class="badge badge-paid">Paga</span>
+                                    <span class="badge badge-paid js-tx-status">Paga</span>
                                 {% else %}
-                                    <span class="badge badge-expense">Pendente</span>
+                                    <span class="badge badge-expense js-tx-status">Pendente</span>
                                 {% endif %}
                             </td>
                             <td>
                                 <div style="display: flex; gap: 0.5rem; align-items: center; justify-content: center;">
-                                    <form method="POST" action="{% url 'finance:toggle_paid' tx.pk %}">
+                                    <form method="POST" action="{% url 'finance:toggle_paid' tx.pk %}" class="js-toggle-paid">
                                         {% csrf_token %}
                                         <button type="submit" class="btn-paid" title="{% if tx.paid %}Desmarcar como paga{% else %}Marcar como paga{% endif %}" style="padding: 0.3rem 0.5rem;">
                                             {% if tx.paid %}
@@ -249,7 +249,7 @@
                         </td>
                         <td>
                             <div style="display: flex; gap: 0.5rem; align-items: center; justify-content: center;">
-                                <form method="POST" action="{% url 'finance:toggle_paid' tx.pk %}">
+                                <form method="POST" action="{% url 'finance:toggle_paid' tx.pk %}" class="js-toggle-paid">
                                     {% csrf_token %}
                                     <button type="submit" class="btn-paid" title="{% if tx.paid %}Desmarcar como paga{% else %}Marcar como paga{% endif %}" style="padding: 0.3rem 0.5rem;">
                                         {% if tx.paid %}
@@ -445,6 +445,48 @@
         filterSelects.forEach(function(select) {
             select.addEventListener('change', function() {
                 this.closest('form').submit();
+            });
+        });
+
+        document.querySelectorAll('form.js-toggle-paid').forEach(function(form) {
+            form.addEventListener('submit', function(e) {
+                e.preventDefault();
+                var btn = form.querySelector('button[type="submit"]');
+                var token = form.querySelector('input[name="csrfmiddlewaretoken"]');
+                fetch(form.action, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRFToken': token ? token.value : ''
+                    }
+                }).then(function(r) {
+                    return r.json().then(function(d) {
+                        if (!r.ok || !d.ok) throw new Error(d.error || 'Falha ao atualizar.');
+                        return d;
+                    });
+                }).then(function(d) {
+                    var row = form.closest('tr');
+                    if (row) {
+                        row.classList.toggle('paid-row', d.paid);
+                        var statusBadge = row.querySelector('.js-tx-status');
+                        if (!statusBadge && row.cells[1]) {
+                            row.cells[1].style.textDecoration = d.paid ? 'line-through' : '';
+                        }
+                        if (statusBadge) {
+                            statusBadge.textContent = d.paid ? 'Paga' : 'Pendente';
+                            statusBadge.className = d.paid ? 'badge badge-paid js-tx-status' : 'badge badge-expense js-tx-status';
+                        }
+                    }
+                    if (btn) {
+                        btn.setAttribute('title', d.paid ? 'Desmarcar como paga' : 'Marcar como paga');
+                        btn.innerHTML = d.paid
+                            ? '<i class="fa-solid fa-rotate-left" aria-hidden="true"></i>'
+                            : '<i class="fa-solid fa-check" aria-hidden="true"></i>';
+                    }
+                }).catch(function(err) {
+                    alert('Não foi possível atualizar: ' + err.message);
+                });
             });
         });
     });

@@ -68,7 +68,7 @@
                 {% if tx.paid %}<s>{{ tx.description }}</s>{% else %}{{ tx.description }}{% endif %}
             </span>
             <span class="m-row-val">{{ tx.amount|brl }}</span>
-            <form method="POST" action="{% url 'finance:toggle_paid' tx.pk %}">
+            <form method="POST" action="{% url 'finance:toggle_paid' tx.pk %}" class="js-toggle-paid">
                 {% csrf_token %}
                 <button type="submit" class="m-tx-paid-btn" aria-label="Alternar paga">
                     {% if tx.paid %}<i class="fa-solid fa-rotate-left"></i>
@@ -111,7 +111,7 @@
         </div>
         <div class="m-tx-right">
             <div class="m-tx-amount {{ tx.type }}">{{ tx.amount|brl }}</div>
-            <form method="POST" action="{% url 'finance:toggle_paid' tx.pk %}">
+            <form method="POST" action="{% url 'finance:toggle_paid' tx.pk %}" class="js-toggle-paid">
                 {% csrf_token %}
                 <button type="submit" class="m-tx-paid-btn" aria-label="Alternar paga">
                     {% if tx.paid %}<i class="fa-solid fa-rotate-left"></i>
@@ -128,4 +128,42 @@
     <div class="m-empty">Nenhuma movimentação neste mês.<br>Toque no botão <strong>+</strong> para lançar.</div>
     {% endfor %}
 {% endif %}
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+(function() {
+    document.querySelectorAll('form.js-toggle-paid').forEach(function(form) {
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            var btn = form.querySelector('button[type="submit"]');
+            var token = form.querySelector('input[name="csrfmiddlewaretoken"]');
+            fetch(form.action, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'X-CSRFToken': token ? token.value : ''
+                }
+            }).then(function(r) {
+                return r.json().then(function(d) {
+                    if (!r.ok || !d.ok) throw new Error(d.error || 'Falha ao atualizar.');
+                    return d;
+                });
+            }).then(function(d) {
+                var row = form.closest('.m-tx-card') || form.closest('.m-row');
+                if (row) row.classList.toggle('m-tx-paid', d.paid);
+                if (btn) {
+                    btn.setAttribute('aria-label', d.paid ? 'Desmarcar como paga' : 'Marcar como paga');
+                    btn.innerHTML = d.paid
+                        ? '<i class="fa-solid fa-rotate-left" aria-hidden="true"></i>'
+                        : '<i class="fa-solid fa-check" aria-hidden="true" style="color: var(--text-secondary);"></i>';
+                }
+            }).catch(function(err) {
+                alert('Não foi possível atualizar: ' + err.message);
+            });
+        });
+    });
+})();
+</script>
 {% endblock %}
